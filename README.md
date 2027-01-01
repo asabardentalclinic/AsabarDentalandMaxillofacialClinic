@@ -25,8 +25,10 @@ A responsive React and Vite website for Asabar Dental and Maxillofacial Clinic
 
 Run `npm run build`, then run `npm start` with the admin environment values
 configured. Set `NODE_ENV=production` and `CLIENT_ORIGIN` to the exact HTTPS
-site origin before starting the server. The server exposes the API and serves
-the production files from `dist/`.
+site origin (`https://asabardentalandmaxillofacialclinic.com`) before starting
+the server. The local `.env` also permits localhost and the development LAN
+origins. The server exposes the API and serves the production files from
+`dist/`.
 
 ## Supabase portfolio storage
 
