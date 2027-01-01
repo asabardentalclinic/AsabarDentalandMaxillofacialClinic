@@ -8,11 +8,12 @@
     "dev:server": "node server/index.js",
     "start": "node server/index.js",
     "migrate:portfolio": "node server/migrate-portfolio-to-supabase.js",
+    "migrate:private-records": "node server/migrate-private-records-to-supabase.js",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
     "test": "node --test server/index.test.js",
-    "format": "prettier --write package.json index.html vite.config.js server/index.js server/index.test.js server/migrate-portfolio-to-supabase.js src/main.jsx src/styles.css",
-    "format:check": "prettier --check package.json index.html vite.config.js server/index.js server/index.test.js server/migrate-portfolio-to-supabase.js src/main.jsx src/styles.css"
+    "format": "prettier --write package.json index.html vite.config.js server/index.js server/index.test.js server/migrate-portfolio-to-supabase.js server/migrate-private-records-to-supabase.js src/main.jsx src/styles.css",
+    "format:check": "prettier --check package.json index.html vite.config.js server/index.js server/index.test.js server/migrate-portfolio-to-supabase.js server/migrate-private-records-to-supabase.js src/main.jsx src/styles.css"
   },
   "engines": {
     "node": ">=22.13"

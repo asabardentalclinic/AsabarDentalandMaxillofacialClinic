@@ -37,6 +37,7 @@ const supabaseSecretKey =
   "";
 const supabaseBucket = process.env.SUPABASE_STORAGE_BUCKET || "admc-portfolio";
 const supabaseConfigured = Boolean(supabaseUrl && supabaseSecretKey);
+const privateRecordsStorage = process.env.PRIVATE_RECORDS_STORAGE || "sqlite";
 const sessionLifetimeSeconds = 8 * 60 * 60;
 const allowedOrigins = new Set(
   (
@@ -60,6 +61,16 @@ if (Boolean(supabaseUrl) !== Boolean(supabaseSecretKey)) {
 
 if (!/^[a-z0-9][a-z0-9_-]{0,62}$/.test(supabaseBucket)) {
   throw new Error("SUPABASE_STORAGE_BUCKET must be a valid bucket name.");
+}
+
+if (!["sqlite", "supabase"].includes(privateRecordsStorage)) {
+  throw new Error("PRIVATE_RECORDS_STORAGE must be sqlite or supabase.");
+}
+
+if (privateRecordsStorage === "supabase" && !supabaseConfigured) {
+  throw new Error(
+    "Set SUPABASE_URL and SUPABASE_SECRET_KEY to store private records in Supabase.",
+  );
 }
 
 const supabase = supabaseConfigured
@@ -408,28 +419,112 @@ function decryptRecord(value) {
   );
 }
 
-function savePrivateRecord(kind, payload) {
+async function savePrivateRecord(kind, payload) {
   const id = randomUUID();
   const createdAt = new Date().toISOString();
   const status = kind === "patient-card" ? "pending-payment" : "pending";
-  database
-    .prepare(
-      "INSERT INTO private_records (id, kind, encrypted_payload, created_at, status) VALUES (?, ?, ?, ?, ?)",
-    )
-    .run(id, kind, encryptRecord(payload), createdAt, status);
+  const record = {
+    id,
+    kind,
+    encrypted_payload: encryptRecord(payload),
+    created_at: createdAt,
+    status,
+  };
+  if (privateRecordsStorage === "supabase") {
+    const { error } = await supabase.from("private_records").insert(record);
+    if (error) {
+      throw new Error(`Could not save private record: ${error.message}`);
+    }
+  } else {
+    database
+      .prepare(
+        "INSERT INTO private_records (id, kind, encrypted_payload, created_at, status) VALUES (?, ?, ?, ?, ?)",
+      )
+      .run(id, kind, record.encrypted_payload, createdAt, status);
+  }
   return { id, createdAt };
 }
 
-function readPrivateRecords() {
-  return database
-    .prepare(
-      "SELECT id, kind, status, encrypted_payload AS encryptedPayload, created_at AS createdAt FROM private_records ORDER BY created_at DESC",
-    )
-    .all()
-    .map(({ encryptedPayload, ...record }) => ({
-      ...record,
-      payload: decryptRecord(encryptedPayload),
-    }));
+async function readPrivateRecords() {
+  let rows;
+  if (privateRecordsStorage === "supabase") {
+    const { data, error } = await supabase
+      .from("private_records")
+      .select("id, kind, status, encrypted_payload, created_at")
+      .order("created_at", { ascending: false });
+    if (error) {
+      throw new Error(`Could not read private records: ${error.message}`);
+    }
+    rows = data.map(
+      ({
+        id,
+        kind,
+        status,
+        encrypted_payload: encryptedPayload,
+        created_at: createdAt,
+      }) => ({ id, kind, status, encryptedPayload, createdAt }),
+    );
+  } else {
+    rows = database
+      .prepare(
+        "SELECT id, kind, status, encrypted_payload AS encryptedPayload, created_at AS createdAt FROM private_records ORDER BY created_at DESC",
+      )
+      .all();
+  }
+  return rows.map(({ encryptedPayload, ...record }) => ({
+    ...record,
+    payload: decryptRecord(encryptedPayload),
+  }));
+}
+
+async function findPrivateRecordKind(id) {
+  if (privateRecordsStorage === "supabase") {
+    const { data, error } = await supabase
+      .from("private_records")
+      .select("kind")
+      .eq("id", id)
+      .limit(1);
+    if (error) {
+      throw new Error(`Could not find private record: ${error.message}`);
+    }
+    return data[0] || null;
+  }
+  return (
+    database.prepare("SELECT kind FROM private_records WHERE id = ?").get(id) ||
+    null
+  );
+}
+
+async function updatePrivateRecordStatus(id, status) {
+  if (privateRecordsStorage === "supabase") {
+    const { error } = await supabase
+      .from("private_records")
+      .update({ status })
+      .eq("id", id);
+    if (error) {
+      throw new Error(`Could not update private record: ${error.message}`);
+    }
+    return;
+  }
+  database
+    .prepare("UPDATE private_records SET status = ? WHERE id = ?")
+    .run(status, id);
+}
+
+async function deletePrivateRecord(id) {
+  if (privateRecordsStorage === "supabase") {
+    const { data, error } = await supabase
+      .from("private_records")
+      .delete()
+      .eq("id", id)
+      .select("id");
+    if (error) {
+      throw new Error(`Could not delete private record: ${error.message}`);
+    }
+    return data.length;
+  }
+  return database.prepare("DELETE FROM private_records WHERE id = ?").run(id)
+    .changes;
 }
 
 const loginAttempts = new Map();
@@ -972,6 +1067,7 @@ async function handleRequest(request, response) {
       ok: true,
       adminConfigured,
       portfolioStorage: supabase ? "supabase" : "sqlite",
+      privateRecordsStorage,
     });
     return;
   }
@@ -994,7 +1090,7 @@ async function handleRequest(request, response) {
     }
     const body = await readJson(request, 24 * 1024);
     const payload = validateIntakeRecord("appointment", body);
-    const record = savePrivateRecord("appointment", payload);
+    const record = await savePrivateRecord("appointment", payload);
     sendJson(response, 201, record);
     return;
   }
@@ -1012,7 +1108,7 @@ async function handleRequest(request, response) {
     }
     const body = await readJson(request, 24 * 1024);
     const payload = validateIntakeRecord("patient-card", body);
-    const record = savePrivateRecord("patient-card", payload);
+    const record = await savePrivateRecord("patient-card", payload);
     sendJson(response, 201, { ...record, plan: payload.plan });
     return;
   }
@@ -1104,7 +1200,7 @@ async function handleRequest(request, response) {
     if (!requireAdmin(request, response)) {
       return;
     }
-    sendJson(response, 200, { records: readPrivateRecords() });
+    sendJson(response, 200, { records: await readPrivateRecords() });
     return;
   }
 
@@ -1128,9 +1224,7 @@ async function handleRequest(request, response) {
     if (!requireAdmin(request, response)) {
       return;
     }
-    const record = database
-      .prepare("SELECT kind FROM private_records WHERE id = ?")
-      .get(appointmentApproveMatch[1]);
+    const record = await findPrivateRecordKind(appointmentApproveMatch[1]);
     if (!record) {
       sendJson(response, 404, { error: "Appointment request not found." });
       return;
@@ -1141,9 +1235,7 @@ async function handleRequest(request, response) {
       });
       return;
     }
-    database
-      .prepare("UPDATE private_records SET status = 'approved' WHERE id = ?")
-      .run(appointmentApproveMatch[1]);
+    await updatePrivateRecordStatus(appointmentApproveMatch[1], "approved");
     sendJson(response, 200, { approved: true });
     return;
   }
@@ -1162,10 +1254,8 @@ async function handleRequest(request, response) {
     if (!requireAdmin(request, response)) {
       return;
     }
-    const result = database
-      .prepare("DELETE FROM private_records WHERE id = ?")
-      .run(recordDeleteMatch[1]);
-    if (result.changes === 0) {
+    const deletedCount = await deletePrivateRecord(recordDeleteMatch[1]);
+    if (deletedCount === 0) {
       sendJson(response, 404, { error: "Record not found." });
       return;
     }

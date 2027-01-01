@@ -2856,6 +2856,18 @@ h3 {
   line-height: 1.6;
 }
 
+.payment-modal-confirmation {
+  margin: 14px 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(32, 132, 83, 0.2);
+  border-radius: 5px;
+  background: #edf8f1;
+  color: var(--green-dark);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
 .payment-modal .button {
   width: 100%;
 }

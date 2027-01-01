@@ -1601,7 +1601,7 @@ function PatientCard() {
     setStatus({
       type: "success",
       message:
-        "Your card request was received. The clinic will verify your payment.",
+        "Your request is being processed. Once payment is confirmed, your card will be sent to the phone number you provided.",
     });
   }
 
@@ -1916,6 +1916,10 @@ function PatientCard() {
               Use the patient’s name and phone number as the transfer narration.
               Payment is not confirmed by this form; the clinic will verify the
               transfer manually.
+            </p>
+            <p className="payment-modal-confirmation">
+              Your request is being processed. Once payment is confirmed, your
+              card will be sent to the phone number you provided.
             </p>
             <p className="payment-modal-reference">
               Request reference:{" "}

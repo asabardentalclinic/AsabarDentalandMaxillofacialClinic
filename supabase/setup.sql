@@ -13,6 +13,18 @@ alter table public.portfolio
 alter table public.portfolio enable row level security;
 grant select, insert, update, delete on public.portfolio to service_role;
 
+create table if not exists public.private_records (
+  id uuid primary key,
+  kind text not null check (kind in ('appointment', 'patient-card')),
+  encrypted_payload text not null,
+  created_at timestamptz not null,
+  status text not null check (status in ('pending', 'pending-payment', 'approved'))
+);
+
+alter table public.private_records enable row level security;
+revoke all on table public.private_records from public, anon, authenticated;
+grant select, insert, update, delete on table public.private_records to service_role;
+
 create or replace function public.replace_portfolio_items(p_items jsonb)
 returns void
 language plpgsql
