@@ -1,0 +1,18 @@
+name: Keep Database Alive
+
+on:
+  schedule:
+    # Runs every 5 days at midnight UTC
+        - cron: '*/14 * * * *'
+  # Allows you to run the workflow manually from the Actions tab
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Database Endpoint
+        run: |
+          curl -f -s -o /dev/null -w "%{http_code}\n" "${{ secrets.PING_URL }}" \
+          -H "apikey: ${{ secrets.API_KEY }}" \
+          -H "Authorization: Bearer ${{ secrets.API_KEY }}"
