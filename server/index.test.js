@@ -90,6 +90,18 @@ test("admin can manage a portfolio and private appointment records", async (t) =
   const clientResponse = await fetch(baseUrl);
   assert.equal(clientResponse.status, 200);
   assert.match(await clientResponse.text(), /Asabar Dental/);
+  for (const path of [
+    "/about",
+    "/services",
+    "/portfolio",
+    "/get-your-card",
+    "/appointment",
+    "/contact",
+  ]) {
+    const pageResponse = await fetch(`${baseUrl}${path}`);
+    assert.equal(pageResponse.status, 200, `${path} should load directly`);
+    assert.match(await pageResponse.text(), /id="root"/);
+  }
 
   const portfolioResponse = await fetch(`${baseUrl}/api/portfolio`);
   const portfolio = await portfolioResponse.json();

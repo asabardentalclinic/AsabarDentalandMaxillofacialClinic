@@ -32,6 +32,12 @@ SQLite. The local `.env` also permits localhost and the development LAN
 origins. The server exposes the API and serves the production files from
 `dist/`.
 
+The home page (`/`) contains the hero, services, and about sections.
+`/portfolio`, `/get-your-card`, `/appointment`, and `/contact` are separate
+pages; `/about` and `/services` link back to their sections on the home page.
+The admin dashboard remains at `/admin`. Internal page changes show a
+full-screen skeleton loading state.
+
 ## Supabase portfolio storage
 
 1. Create a Supabase project and open its SQL Editor.
@@ -81,10 +87,11 @@ forms require consent. These records are encrypted with AES-256-GCM before
 being stored in SQLite or
 Supabase and are only returned by an authenticated admin endpoint. Sign in at
 the Admin section to review and delete appointment requests and patient cards.
-Admins can approve a request and open a prefilled SMS draft addressed to the
-patient's submitted phone number; the admin must tap **Send** in their
-messaging app. Actual SMS delivery is not automated and does not use an SMS
-provider. Do not enter emergency details into the website form.
+Admins can approve an appointment and open a prefilled SMS draft, and each
+patient-card request has a **Text client** link addressed to the submitted
+phone number. The admin must tap **Send** in their messaging app. Actual SMS
+delivery is not automated and does not use an SMS provider. Do not enter
+emergency details into the website form.
 The dashboard is separate from the public homepage and is available at
 `/admin` (also linked in the footer).
 

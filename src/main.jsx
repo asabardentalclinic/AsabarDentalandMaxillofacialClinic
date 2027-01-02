@@ -29,6 +29,15 @@ const whatsappNumber = "2348038011742";
 const clinicEmail = "asabardentallandmaxillofacialc@gmail.com";
 const clinicAddress =
   "Suite 25/26, 2nd Floor, Amadubem Plaza, 4 Onwuegbuzia Street, beside Konwea Plaza, Asaba, Delta State, Nigeria";
+const sitePaths = {
+  home: "/",
+  about: "/#about",
+  services: "/#services",
+  portfolio: "/portfolio",
+  patientCard: "/get-your-card",
+  appointment: "/appointment",
+  contact: "/contact",
+};
 
 async function apiRequest(path, options = {}) {
   const headers = {
@@ -59,6 +68,12 @@ function appointmentSmsDraft(payload) {
   const phone = payload.phone.replace(/[^\d+]/g, "");
   const date = payload.preferredDate ? ` on ${payload.preferredDate}` : "";
   const message = `Hello ${payload.name}, your appointment request for ${payload.service}${date} at Asabar Dental & Maxillofacial Clinic has been approved. Please call ${clinicPhone} if you need to make changes. Thank you.`;
+  return `sms:${phone}?body=${encodeURIComponent(message)}`;
+}
+
+function patientCardSmsDraft(payload) {
+  const phone = payload.phone.replace(/[^\d+]/g, "");
+  const message = `Hello ${payload.name}, we received your patient card request at Asabar Dental & Maxillofacial Clinic. Please contact us at ${clinicPhone} if you have any questions. Thank you.`;
   return `sms:${phone}?body=${encodeURIComponent(message)}`;
 }
 
@@ -227,7 +242,7 @@ function Header() {
       <div className="header-inner container">
         <a
           className="brand"
-          href="#home"
+          href={sitePaths.home}
           onClick={closeMenu}
           aria-label="ADMC home"
         >
@@ -253,19 +268,19 @@ function Header() {
           className={`primary-navigation${menuOpen ? " primary-navigation--open" : ""}`}
           id="primary-navigation"
         >
-          <a href="#about" onClick={closeMenu}>
+          <a href={sitePaths.about} onClick={closeMenu}>
             About
           </a>
-          <a href="#services" onClick={closeMenu}>
+          <a href={sitePaths.services} onClick={closeMenu}>
             Services
           </a>
-          <a href="#portfolio" onClick={closeMenu}>
+          <a href={sitePaths.portfolio} onClick={closeMenu}>
             Portfolio
           </a>
-          <a href="#patient-card" onClick={closeMenu}>
+          <a href={sitePaths.patientCard} onClick={closeMenu}>
             Get your card
           </a>
-          <a href="#contact" onClick={closeMenu}>
+          <a href={sitePaths.contact} onClick={closeMenu}>
             Contact
           </a>
           <a
@@ -277,7 +292,7 @@ function Header() {
           </a>
           <a
             className="button button--small button--nav"
-            href="#appointment"
+            href={sitePaths.appointment}
             onClick={closeMenu}
           >
             Request a visit <ArrowUpRight size={16} />
@@ -307,10 +322,13 @@ function Hero() {
             close to home.
           </p>
           <div className="hero-actions">
-            <a className="button button--hero-primary" href="#appointment">
+            <a
+              className="button button--hero-primary"
+              href={sitePaths.appointment}
+            >
               Request a visit <ArrowRight size={17} />
             </a>
-            <a className="text-link hero-secondary" href="#services">
+            <a className="text-link hero-secondary" href={sitePaths.services}>
               Our services <ArrowDown size={16} />
             </a>
           </div>
@@ -440,10 +458,13 @@ function Services() {
             </ul>
           </div>
           <div className="service-detail-actions">
-            <a className="button button--service" href="#appointment">
+            <a className="button button--service" href={sitePaths.appointment}>
               <CalendarDays size={17} /> Book a consultation
             </a>
-            <a className="button button--service-outline" href="#appointment">
+            <a
+              className="button button--service-outline"
+              href={sitePaths.appointment}
+            >
               Learn more <ArrowRight size={16} />
             </a>
           </div>
@@ -523,7 +544,7 @@ function Clinic() {
               <Check size={17} /> Easy to find in Amadubem Plaza
             </li>
           </ul>
-          <a className="text-link text-link--green" href="#contact">
+          <a className="text-link text-link--green" href={sitePaths.contact}>
             Get directions <ArrowRight size={17} />
           </a>
         </div>
@@ -586,7 +607,7 @@ function Portfolio() {
               Care and clinic, <span>in focus.</span>
             </h2>
           </div>
-          <a className="text-link" href="#contact">
+          <a className="text-link" href={sitePaths.contact}>
             Plan your visit <ArrowRight size={17} />
           </a>
         </div>
@@ -1083,6 +1104,16 @@ function Admin() {
                                           Open SMS draft
                                         </a>
                                       )}
+                                    {kind === "patient-card" && (
+                                      <a
+                                        className="button button--small admin-sms-link"
+                                        href={patientCardSmsDraft(
+                                          record.payload,
+                                        )}
+                                      >
+                                        Text client
+                                      </a>
+                                    )}
                                     <button
                                       className="admin-remove"
                                       disabled={working}
@@ -1098,10 +1129,16 @@ function Admin() {
                                 {kind === "appointment" &&
                                   record.status === "approved" && (
                                     <p className="admin-sms-note">
-                                      Draft addressed to the patient. Tap Send
-                                      in your messaging app to deliver it.
+                                      Draft addressed to the client. Tap Send in
+                                      your messaging app to deliver it.
                                     </p>
                                   )}
+                                {kind === "patient-card" && (
+                                  <p className="admin-sms-note">
+                                    Draft addressed to the client. Tap Send in
+                                    your messaging app to deliver it.
+                                  </p>
+                                )}
                                 <p className="admin-record-date">
                                   Received{" "}
                                   {new Date(record.createdAt).toLocaleString()}
@@ -2021,7 +2058,7 @@ function Footer() {
     <>
       <footer className="site-footer">
         <div className="container footer-main">
-          <a className="brand brand--footer" href="#home">
+          <a className="brand brand--footer" href={sitePaths.home}>
             <img src="/images/admc-logo.webp" alt="" loading="lazy" />
             <span className="brand-name">
               <strong>ASABAR DENTAL</strong>
@@ -2030,11 +2067,12 @@ function Footer() {
           </a>
           <p>Dental and oral &amp; maxillofacial care in Asaba, Delta State.</p>
           <div className="footer-links">
-            <a href="#services">Services</a>
-            <a href="#about">About</a>
-            <a href="#portfolio">Portfolio</a>
-            <a href="#patient-card">Get your card</a>
-            <a href="#contact">Find us</a>
+            <a href={sitePaths.services}>Services</a>
+            <a href={sitePaths.about}>About</a>
+            <a href={sitePaths.portfolio}>Portfolio</a>
+            <a href={sitePaths.patientCard}>Get your card</a>
+            <a href={sitePaths.appointment}>Request a visit</a>
+            <a href={sitePaths.contact}>Find us</a>
             <a href="/admin">Admin login</a>
             <a href={`tel:${clinicPhone}`}>Call the clinic</a>
           </div>
@@ -2047,7 +2085,7 @@ function Footer() {
           <span className="footer-registration">
             CAC Registration: BN 3047846
           </span>
-          <a href="#home">
+          <a href={sitePaths.home}>
             Back to top <ArrowUpRight size={14} />
           </a>
         </div>
@@ -2065,34 +2103,206 @@ function Footer() {
   );
 }
 
-function App() {
-  const isAdminRoute =
-    window.location.pathname.replace(/\/+$/, "") === "/admin";
+function HomePage() {
+  return (
+    <>
+      <Hero />
+      <Services />
+      <Clinic />
+    </>
+  );
+}
 
-  if (isAdminRoute) {
+function PageTransition() {
+  return (
+    <div aria-label="Loading page" className="page-transition" role="status">
+      <div aria-hidden="true" className="page-skeleton">
+        <div className="page-skeleton-header">
+          <span className="page-skeleton-block page-skeleton-logo" />
+          <div className="page-skeleton-nav">
+            <span className="page-skeleton-block" />
+            <span className="page-skeleton-block" />
+            <span className="page-skeleton-block" />
+            <span className="page-skeleton-block" />
+          </div>
+        </div>
+        <div className="page-skeleton-hero">
+          <div className="page-skeleton-copy">
+            <span className="page-skeleton-block page-skeleton-eyebrow" />
+            <span className="page-skeleton-block page-skeleton-title" />
+            <span className="page-skeleton-block page-skeleton-line" />
+            <span className="page-skeleton-block page-skeleton-line page-skeleton-line--short" />
+            <span className="page-skeleton-block page-skeleton-button" />
+          </div>
+          <span className="page-skeleton-block page-skeleton-image" />
+        </div>
+        <div className="page-skeleton-cards">
+          {Array.from({ length: 3 }, (_, index) => (
+            <div className="page-skeleton-card" key={index}>
+              <span className="page-skeleton-block page-skeleton-card-icon" />
+              <span className="page-skeleton-block page-skeleton-line" />
+              <span className="page-skeleton-block page-skeleton-line page-skeleton-line--short" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function App() {
+  const [path, setPath] = useState(
+    () => window.location.pathname.replace(/\/+$/, "") || "/",
+  );
+  const [transitioning, setTransitioning] = useState(false);
+  const navigationTimers = useRef({ change: null, finish: null });
+  const pageTitles = {
+    "/": "Home",
+    "/about": "About",
+    "/services": "Services",
+    [sitePaths.portfolio]: "Portfolio",
+    [sitePaths.patientCard]: "Get your card",
+    [sitePaths.appointment]: "Request a visit",
+    [sitePaths.contact]: "Contact",
+    "/admin": "Admin",
+  };
+
+  useEffect(() => {
+    document.title = `${pageTitles[path] || "Home"} | Asabar Dental & Maxillofacial Clinic`;
+  }, [path]);
+
+  useEffect(() => {
+    const scrollToCurrentSection = () => {
+      const sectionId =
+        path === "/about"
+          ? "about"
+          : path === "/services"
+            ? "services"
+            : window.location.hash.slice(1);
+      if (sectionId) {
+        window.requestAnimationFrame(() => {
+          document.getElementById(sectionId)?.scrollIntoView();
+        });
+      }
+    };
+
+    scrollToCurrentSection();
+  }, [path]);
+
+  useEffect(() => {
+    function handleInternalNavigation(event) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+
+      const anchor =
+        event.target instanceof Element
+          ? event.target.closest("a[href]")
+          : null;
+      if (
+        !anchor ||
+        anchor.hasAttribute("download") ||
+        (anchor.target && anchor.target !== "_self")
+      ) {
+        return;
+      }
+
+      const destination = new URL(anchor.href, window.location.href);
+      if (destination.origin !== window.location.origin) {
+        return;
+      }
+
+      const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
+      const destinationPath = destination.pathname.replace(/\/+$/, "") || "/";
+      if (currentPath === destinationPath) {
+        if (!destination.hash) {
+          event.preventDefault();
+          window.scrollTo(0, 0);
+        }
+        return;
+      }
+
+      event.preventDefault();
+      window.clearTimeout(navigationTimers.current.change);
+      window.clearTimeout(navigationTimers.current.finish);
+      setTransitioning(true);
+      navigationTimers.current.change = window.setTimeout(() => {
+        window.history.pushState(
+          {},
+          "",
+          `${destination.pathname}${destination.search}${destination.hash}`,
+        );
+        setPath(destinationPath);
+        if (!destination.hash) {
+          window.scrollTo(0, 0);
+        }
+        navigationTimers.current.finish = window.setTimeout(
+          () => setTransitioning(false),
+          700,
+        );
+      }, 360);
+    }
+
+    function handleHistoryNavigation() {
+      window.clearTimeout(navigationTimers.current.change);
+      window.clearTimeout(navigationTimers.current.finish);
+      setTransitioning(false);
+      setPath(window.location.pathname.replace(/\/+$/, "") || "/");
+      if (!window.location.hash) {
+        window.scrollTo(0, 0);
+      }
+    }
+
+    document.addEventListener("click", handleInternalNavigation);
+    window.addEventListener("popstate", handleHistoryNavigation);
+    return () => {
+      document.removeEventListener("click", handleInternalNavigation);
+      window.removeEventListener("popstate", handleHistoryNavigation);
+      window.clearTimeout(navigationTimers.current.change);
+      window.clearTimeout(navigationTimers.current.finish);
+    };
+  }, []);
+
+  if (path === "/admin") {
     return (
-      <main className="admin-page">
-        <a className="admin-return-link" href="/">
-          Back to clinic website
-        </a>
-        <Admin />
-      </main>
+      <>
+        <main className="admin-page">
+          <a className="admin-return-link" href={sitePaths.home}>
+            Back to clinic website
+          </a>
+          <Admin />
+        </main>
+        {transitioning && <PageTransition />}
+      </>
     );
   }
+
+  const pageComponents = {
+    "/": HomePage,
+    "/about": HomePage,
+    "/services": HomePage,
+    [sitePaths.portfolio]: Portfolio,
+    [sitePaths.patientCard]: PatientCard,
+    [sitePaths.appointment]: Appointment,
+    [sitePaths.contact]: Visit,
+  };
+  const Page = pageComponents[path] || Hero;
 
   return (
     <>
       <Header />
       <main>
-        <Hero />
-        <Services />
-        <Clinic />
-        <Portfolio />
-        <Appointment />
-        <PatientCard />
-        <Visit />
+        <Page />
       </main>
       <Footer />
+      {transitioning && <PageTransition />}
     </>
   );
 }
